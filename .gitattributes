@@ -1,2 +1,232 @@
+import java.util.Scanner;
+
+public class KlinikHewanApp {
+    private static Scanner scanner = new Scanner(System.in);
+
+    public static void main(String[] args) {
+        System.out.println("=========================================");
+        System.out.println("                START                    ");
+        System.out.println("=========================================");
+        System.out.println("             Klinik Hewan                ");
+        System.out.println("=========================================\n");
+
+        System.out.println("--- Memilih Akses Masuk ---");
+        System.out.println("1. Pelanggan");
+        System.out.println("2. Admin");
+        System.out.print("Pilih Akses Masuk (1/2): ");
+        int akses = scanner.nextInt();
+        scanner.nextLine(); // Consume newline
+
+        if (akses == 1) {
+            alurPelanggan();
+        } else if (akses == 2) {
+            alurAdmin();
+        } else {
+            System.out.println("Pilihan tidak valid.");
+        }
+
+        System.out.println("\n=========================================");
+        System.out.println("                 End                     ");
+        System.out.println("=========================================");
+    }
+
+    // =========================================================================
+    // ALUR PELANGGAN
+    // =========================================================================
+    public static void alurPelanggan() {
+        System.out.println("\n>>> Halaman Utama <<<");
+        System.out.println(">>> Booking Pemeriksaan <<<");
+        
+        boolean dataValid = false;
+
+        // Loop kembali ke "Mengisi Data Booking" jika Data Valid = "Tidak"
+        while (!dataValid) {
+            System.out.println("\n--- Form Booking ---");
+            
+            System.out.print("[Mengisi Data Booking] Nama Pemilik & Hewan: ");
+            String dataBooking = scanner.nextLine();
+            
+            System.out.print("[Jenis Pemeriksaan] Masukkan Jenis (misal: Vaksin, Operasi, Lab, Fisik, Diagnosa): ");
+            String jenisPemeriksaan = scanner.nextLine();
+            
+            System.out.println("[Cek Riwayat Hewan] Sistem sedang mengecek riwayat medis hewan...");
+            
+            System.out.print("[Pilih Tanggal dan Waktu] (Contoh: 12-10-2023 14:00): ");
+            String jadwal = scanner.nextLine();
+            
+            System.out.println("\n[Informasi Jadwal Dokter]");
+            System.out.println("- Dokter A: Drh. Andi (08:00 - 13:59)");
+            System.out.println("- Dokter B: Drh. Susi (14:00 - 20:00)");
+            
+            String namaDokter = "";
+            
+            // Logika pengecekan otomatis berdasarkan jam input
+            try {
+                String[] bagianJadwal = jadwal.split(" "); 
+                String[] bagianWaktu = bagianJadwal[1].split(":"); 
+                int jam = Integer.parseInt(bagianWaktu[0]); 
+
+                if (jam >= 8 && jam < 14) {
+                    namaDokter = "Dokter A (Drh. Andi)";
+                    System.out.println("[Sistem] Mengalokasikan otomatis ke: " + namaDokter);
+                } else if (jam >= 14 && jam <= 20) {
+                    namaDokter = "Dokter B (Drh. Susi)";
+                    System.out.println("[Sistem] Mengalokasikan otomatis ke: " + namaDokter);
+                } else {
+                    namaDokter = "Tidak ada dokter tersedia (Di luar jam operasional)";
+                    System.out.println("[Sistem] " + namaDokter);
+                }
+            } catch (Exception e) {
+                System.out.println("[Sistem] Peringatan: Format waktu tidak sesuai (Gunakan format DD-MM-YYYY HH:MM).");
+                namaDokter = "Belum Dialokasikan (Format Waktu Salah)";
+            }
+            
+            // Logika penentuan nominal biaya cerdas berdasarkan kata kunci
+            int nominalBiaya = 0;
+            String jenisLower = jenisPemeriksaan.toLowerCase();
+            
+            if (jenisLower.contains("vaksin")) {
+                nominalBiaya = 150000;
+            } else if (jenisLower.contains("operasi")) {
+                nominalBiaya = 500000;
+            } else if (jenisLower.contains("grooming")) {
+                nominalBiaya = 100000;
+            } else if (jenisLower.contains("rawat inap") || jenisLower.contains("inap")) {
+                nominalBiaya = 250000;
+            } else if (jenisLower.contains("laboratorium") || jenisLower.contains("lab")) {
+                nominalBiaya = 350000;
+            } else if (jenisLower.contains("fisik")) {
+                nominalBiaya = 50000; 
+            } else if (jenisLower.contains("diagnosa") || jenisLower.contains("diagnostik")) {
+                nominalBiaya = 200000; 
+            } else {
+                nominalBiaya = 75000; // Harga default untuk konsultasi umum
+                jenisPemeriksaan = jenisPemeriksaan + " (Konsultasi Umum)";
+            }
+            
+            System.out.println("\n[Hitung Biaya] Menghitung estimasi biaya pemeriksaan...");
+            System.out.println(">>> Estimasi Biaya Tindakan: Rp " + nominalBiaya);
+            
+            System.out.println("\n--- Konfirmasi Booking ---");
+            System.out.println("Data       : " + dataBooking);
+            System.out.println("Pemeriksaan: " + jenisPemeriksaan);
+            System.out.println("Jadwal     : " + jadwal);
+            System.out.println("Dokter     : " + namaDokter);
+            
+            // Decision: Data Valid?
+            System.out.print("Apakah Data Valid? (Ya/Tidak): ");
+            String konfirmasi = scanner.nextLine();
+            
+            if (konfirmasi.equalsIgnoreCase("ya") && !namaDokter.contains("Tidak ada dokter") && !namaDokter.contains("Belum Dialokasikan")) {
+                dataValid = true; // Lanjut ke proses berikutnya jika data valid dan dokter tersedia
+                
+                System.out.println("\n[Buat Nomor Antrian] Nomor Antrian Anda: ANT-001");
+                System.out.println("[Simpan Data Booking] Data sedang disimpan ke sistem...");
+                System.out.println("[Booking Berhasil] Status: SUKSES");
+                
+                System.out.println("\n--- Proses Medis ---");
+                System.out.println("[Pemeriksaan oleh Dokter] Hewan sedang diperiksa oleh " + namaDokter + "...");
+                
+                System.out.print("[Masukkan Diagnosa] Input diagnosa hasil pemeriksaan (misal: flu, luka, jamur, sehat): ");
+                String diagnosa = scanner.nextLine();
+                String diagnosaLower = diagnosa.toLowerCase();
+                
+                // Logika pemberian obat cerdas
+                String namaObat = "";
+                int hargaObat = 0;
+                
+                if (diagnosaLower.contains("flu") || diagnosaLower.contains("demam")) {
+                    namaObat = "Obat Flu & Penurun Panas";
+                    hargaObat = 35000;
+                } else if (diagnosaLower.contains("infeksi") || diagnosaLower.contains("luka")) {
+                    namaObat = "Antibiotik & Salep Luka";
+                    hargaObat = 65000;
+                } else if (diagnosaLower.contains("kutu") || diagnosaLower.contains("jamur") || diagnosaLower.contains("kulit")) {
+                    namaObat = "Obat Anti Parasit & Jamur";
+                    hargaObat = 80000;
+                } else if (diagnosaLower.contains("diare") || diagnosaLower.contains("muntah") || diagnosaLower.contains("pencernaan")) {
+                    namaObat = "Obat Gangguan Pencernaan";
+                    hargaObat = 45000;
+                } else if (jenisLower.contains("vaksin")) {
+                    namaObat = "Vitamin Immune Booster";
+                    hargaObat = 30000;
+                } else if (jenisLower.contains("operasi")) {
+                    namaObat = "Obat Pereda Nyeri & Perawatan Pasca Operasi";
+                    hargaObat = 150000;
+                } else {
+                    namaObat = "Suplemen Multivitamin (Umum)";
+                    hargaObat = 40000;
+                }
+                
+                System.out.println("\n[Resep Obat] Sistem merekomendasikan: " + namaObat + " (Rp " + hargaObat + ")");
+                System.out.println("[Update Riwayat dan Obat] Riwayat (" + diagnosa + ") dan resep obat berhasil diupdate ke Database.");
+                
+                // Kalkulasi Total Tagihan
+                int totalTagihan = nominalBiaya + hargaObat;
+                
+                System.out.println("\n=========================================");
+                System.out.println("           RINCIAN PEMBAYARAN            ");
+                System.out.println("=========================================");
+                System.out.println("Biaya Tindakan (" + jenisPemeriksaan + ") : Rp " + nominalBiaya);
+                System.out.println("Biaya Obat (" + namaObat + ") : Rp " + hargaObat);
+                System.out.println("----------------------------------------- +");
+                System.out.println("TOTAL TAGIHAN                            : Rp " + totalTagihan);
+                System.out.println("=========================================");
+                
+                System.out.println("[Pembayaran] Silakan menuju kasir untuk melunasi Total Tagihan Anda.");
+            } else {
+                System.out.println("\nData tidak valid atau dokter tidak tersedia. Silakan ulangi pengisian data booking Anda.");
+            }
+        }
+    }
+
+    // =========================================================================
+    // ALUR ADMIN
+    // =========================================================================
+    public static void halamanLoginAdmin() {
+        boolean loginValid = false;
+        
+        System.out.println("\n>>> Halaman Login Admin <<<");
+        // Loop kembali ke "Input Akun" jika Login Valid = "Tidak"
+        while (!loginValid) {
+            System.out.println("\n[Input Akun]");
+            System.out.print("Username: ");
+            String username = scanner.nextLine();
+            System.out.print("Password: ");
+            String password = scanner.nextLine();
+
+            // Decision: Login Valid? (Kredensial simulasi: admin / 123)
+            if (username.equals("admin") && password.equals("12345")) {
+                loginValid = true;
+                System.out.println("Login Valid!");
+            } else {
+                System.out.println("Login Tidak Valid! Silakan coba lagi.");
+            }
+        }
+    }
+
+    public static void alurAdmin() {
+        halamanLoginAdmin(); // Panggil fungsi login terlebih dahulu
+        
+        System.out.println("\n>>> Dashboard Admin <<<");
+        System.out.println("Pilih menu untuk diakses:");
+        System.out.println("1. Booking");
+        System.out.println("2. Hewan Pasien");
+        System.out.println("3. Dokter");
+        System.out.println("4. Layanan Klinik");
+        System.out.println("5. Jadwal Praktik");
+        System.out.println("6. Laporan");
+        System.out.print("Pilihan (1-6): ");
+        int pilihanAdmin = scanner.nextInt();
+        scanner.nextLine(); 
+
+        System.out.println("\nMengakses menu yang dipilih...");
+        
+        // Sesuai flowchart, semua aksi di dashboard admin berujung mengakses Database lalu Logout
+        System.out.println("[Database] Mengupdate / Mengambil data dari Database...");
+        System.out.println("[Logout] Berhasil keluar dari Dashboard Admin.");
+    }
+}
 # Auto detect text files and perform LF normalization
 * text=auto
+
