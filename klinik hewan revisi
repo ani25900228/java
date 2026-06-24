@@ -1,0 +1,440 @@
+import java.io.*;
+import java.text.NumberFormat;
+import java.util.*;
+
+// ==============================================================================
+//                  SISTEM INFORMASI KLINIK HEWAN "PAWS & CARE"
+// ==============================================================================
+
+class RuangRawat implements Serializable {
+    String idRuang, namaRuang, jenisHewan, status;
+
+    public RuangRawat(String idRuang, String namaRuang, String jenisHewan, String status) {
+        this.idRuang = idRuang;
+        this.namaRuang = namaRuang;
+        this.jenisHewan = jenisHewan;
+        this.status = status;
+    }
+}
+
+class Dokter implements Serializable {
+    String idDokter, nama, spesialisasi, status;
+
+    public Dokter(String idDokter, String nama, String spesialisasi, String status) {
+        this.idDokter = idDokter;
+        this.nama = nama;
+        this.spesialisasi = spesialisasi;
+        this.status = status;
+    }
+}
+
+class Pasien implements Serializable {
+    int idPasien;
+    String namaPemilik, namaHewan, noHp, jenisHewan, namaLayanan;
+    int biayaLayanan, biayaRegistrasi, totalTagihan, nominalDp, sisaTagihan;
+    String statusBayar;
+
+    public Pasien(int idPasien, String namaPemilik, String namaHewan, String noHp, String jenisHewan, 
+                  String namaLayanan, int biayaLayanan, int biayaRegistrasi, int nominalDp, 
+                  int sisaTagihan, String statusBayar) {
+        this.idPasien = idPasien;
+        this.namaPemilik = namaPemilik;
+        this.namaHewan = namaHewan;
+        this.noHp = noHp;
+        this.jenisHewan = jenisHewan;
+        this.namaLayanan = namaLayanan;
+        this.biayaLayanan = biayaLayanan;
+        this.biayaRegistrasi = biayaRegistrasi;
+        this.totalTagihan = biayaLayanan + biayaRegistrasi;
+        this.nominalDp = nominalDp;
+        this.sisaTagihan = sisaTagihan;
+        this.statusBayar = statusBayar;
+    }
+}
+
+class Jadwal implements Serializable {
+    String idJadwal, namaPemilik, namaHewan, hari, jam, idDokter, namaDokter, idRuang, ruangInfo;
+
+    public Jadwal(String idJadwal, String namaPemilik, String namaHewan, String hari, String jam, 
+                  String idDokter, String namaDokter, String idRuang, String ruangInfo) {
+        this.idJadwal = idJadwal;
+        this.namaPemilik = namaPemilik;
+        this.namaHewan = namaHewan;
+        this.hari = hari;
+        this.jam = jam;
+        this.idDokter = idDokter;
+        this.namaDokter = namaDokter;
+        this.idRuang = idRuang;
+        this.ruangInfo = ruangInfo;
+    }
+}
+
+public class SistemKlinikHewan {
+    // ANSI Colors for Terminal Styling
+    public static final String RESET = "\u001B[0m";
+    public static final String RED = "\u001B[31m";
+    public static final String GREEN = "\u001B[32m";
+    public static final String YELLOW = "\u001B[33m";
+    public static final String BLUE = "\u001B[34m";
+    public static final String CYAN = "\u001B[36m";
+    public static final String BOLD = "\u001B[1m";
+
+    private final String FILE_RUANG = "data_ruang.dat";
+    private final String FILE_DOKTER = "data_dokter.dat";
+    private final String FILE_PASIEN = "data_pasien.dat";
+    private final String FILE_JADWAL = "data_jadwal.dat";
+    private final String PASSWORD_ADMIN = "admin123";
+
+    private List<RuangRawat> dataRuang = new ArrayList<>();
+    private List<Dokter> dataDokter = new ArrayList<>();
+    private List<Pasien> dataPasien = new ArrayList<>();
+    private List<Jadwal> dataJadwal = new ArrayList<>();
+    private Scanner scanner = new Scanner(System.in);
+    private NumberFormat nf = NumberFormat.getInstance(new Locale("id", "ID"));
+
+    public SistemKlinikHewan() {
+        inisialisasiDatabase();
+    }
+
+    public static void main(String[] args) {
+        SistemKlinikHewan sistem = new SistemKlinikHewan();
+        sistem.menuUtama();
+    }
+
+    // --------------------------------------------------------------------------
+    // DATABASE & FILE I/O (Menggunakan Object Serialization)
+    // --------------------------------------------------------------------------
+    @SuppressWarnings("unchecked")
+    private void inisialisasiDatabase() {
+        File fRuang = new File(FILE_RUANG);
+        if (!fRuang.exists()) {
+            dataRuang.add(new RuangRawat("R01", "Ruang Periksa 1", "ANJING", "Tersedia"));
+            dataRuang.add(new RuangRawat("R02", "Ruang Periksa 2", "ANJING", "Tersedia"));
+            dataRuang.add(new RuangRawat("R03", "Ruang Periksa 3", "KUCING", "Tersedia"));
+            dataRuang.add(new RuangRawat("R04", "Ruang Operasi Khusus", "KUCING", "Tersedia"));
+            saveData(FILE_RUANG, dataRuang);
+        }
+
+        File fDokter = new File(FILE_DOKTER);
+        if (!fDokter.exists()) {
+            dataDokter.add(new Dokter("DR01", "drh. Andi", "ANJING", "Aktif"));
+            dataDokter.add(new Dokter("DR02", "drh. Budi", "ANJING", "Aktif"));
+            dataDokter.add(new Dokter("DR03", "drh. Citra", "KUCING", "Aktif"));
+            dataDokter.add(new Dokter("DR04", "drh. Diana", "KEDUANYA", "Aktif"));
+            saveData(FILE_DOKTER, dataDokter);
+        }
+
+        dataRuang = (List<RuangRawat>) loadData(FILE_RUANG, dataRuang);
+        dataDokter = (List<Dokter>) loadData(FILE_DOKTER, dataDokter);
+        dataPasien = (List<Pasien>) loadData(FILE_PASIEN, dataPasien);
+        dataJadwal = (List<Jadwal>) loadData(FILE_JADWAL, dataJadwal);
+    }
+
+    private void saveData(String filename, Object data) {
+        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(filename))) {
+            oos.writeObject(data);
+        } catch (IOException e) {
+            System.out.println(RED + "[ERROR] Gagal menyimpan data: " + e.getMessage() + RESET);
+        }
+    }
+
+    private Object loadData(String filename, Object defaultData) {
+        File file = new File(filename);
+        if (!file.exists()) return defaultData;
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(filename))) {
+            return ois.readObject();
+        } catch (Exception e) {
+            return defaultData;
+        }
+    }
+
+    private void cetakHeader(String teks, String warna) {
+        System.out.println(warna + BOLD + "============================================================");
+        System.out.printf("%50s\n", teks);
+        System.out.println("============================================================" + RESET);
+    }
+
+    // --------------------------------------------------------------------------
+    // A. MENU UTAMA
+    // --------------------------------------------------------------------------
+    public void menuUtama() {
+        while (true) {
+            System.out.println();
+            cetakHeader("SISTEM INFORMASI KLINIK HEWAN PAWS & CARE", CYAN);
+            System.out.println(GREEN + " 1. " + RESET + "MASUK SEBAGAI ADMIN");
+            System.out.println(GREEN + " 2. " + RESET + "MASUK SEBAGAI PEMILIK HEWAN (PENDAFTARAN)");
+            System.out.println(RED + " 3. " + RESET + "KELUAR PROGRAM");
+            System.out.println(BLUE + "════════════════════════════════════════════════════════════" + RESET);
+            System.out.print("Pilih Menu Utama (1-3): ");
+            String pilihan = scanner.nextLine().trim();
+
+            if (pilihan.equals("1")) alurAdmin();
+            else if (pilihan.equals("2")) alurPasien();
+            else if (pilihan.equals("3")) {
+                System.out.println("\n" + YELLOW + BOLD + "[INFO] Terima kasih! Program selesai." + RESET);
+                System.exit(0);
+            } else {
+                System.out.println("\n" + RED + BOLD + "[ERROR] Pilihan Salah! Masukkan angka 1, 2, atau 3." + RESET);
+            }
+        }
+    }
+
+    // --------------------------------------------------------------------------
+    // B. ALUR CABANG ADMIN
+    // --------------------------------------------------------------------------
+    private void alurAdmin() {
+        System.out.println("\n" + YELLOW + BOLD + "--- AUTHENTICATION GATE ---" + RESET);
+        System.out.print("Masukkan Password Admin: ");
+        String password = scanner.nextLine();
+        if (!password.equals(PASSWORD_ADMIN)) {
+            System.out.println(RED + BOLD + "[ERROR] Password Salah! Akses ditolak." + RESET);
+            return;
+        }
+
+        while (true) {
+            System.out.println();
+            cetakHeader("DASHBOARD UTAMA ADMINISTRATOR", BOLD + BLUE);
+            System.out.println(" 1. Rekap Data Pasien\n 2. Proses Pelunasan Tagihan\n 3. Status Ruangan & Dokter\n 4. Lihat Jadwal Praktik\n 5. Kembali ke Menu Utama");
+            System.out.println(BLUE + "════════════════════════════════════════════════════════════" + RESET);
+            System.out.print("Pilih Menu Admin (1-5): ");
+            String pilihan = scanner.nextLine().trim();
+
+            if (pilihan.equals("1")) {
+                System.out.println("\n" + BOLD + "REKAP DATA PASIEN" + RESET);
+                System.out.printf("%-6s | %-15s | %-10s | %-15s | %-15s | %-12s\n", "ID", "Pemilik", "Hewan", "Total Tagihan", "Sisa Tagihan", "Status");
+                System.out.println("--------------------------------------------------------------------------------------");
+                if (dataPasien.isEmpty()) System.out.println("Tidak ada data pasien.");
+                for (Pasien p : dataPasien) {
+                    String statusColor = p.statusBayar.equals("LUNAS") ? GREEN : RED;
+                    System.out.printf("PC-%03d | %-15s | %-10s | Rp %-12s | Rp %-12s | " + statusColor + "%-12s" + RESET + "\n",
+                            p.idPasien, p.namaPemilik, p.namaHewan, nf.format(p.totalTagihan), nf.format(p.sisaTagihan), p.statusBayar);
+                }
+
+            } else if (pilihan.equals("2")) {
+                cetakHeader("PROSES PELUNASAN ADMINISTRASI", YELLOW);
+                System.out.print("Masukkan ID Angka Pasien (Contoh: 1, 2): ");
+                String idCari = scanner.nextLine().trim();
+                Pasien pasienFound = null;
+
+                for (Pasien p : dataPasien) {
+                    if (String.valueOf(p.idPasien).equals(idCari)) {
+                        pasienFound = p; break;
+                    }
+                }
+
+                if (pasienFound != null) {
+                    System.out.println("\nNama Pemilik  : " + pasienFound.namaPemilik);
+                    System.out.println("Total Tagihan : Rp " + nf.format(pasienFound.totalTagihan));
+                    System.out.println("Sisa Tagihan  : " + RED + "Rp " + nf.format(pasienFound.sisaTagihan) + RESET);
+
+                    if (pasienFound.statusBayar.equals("LUNAS")) {
+                        System.out.println(GREEN + BOLD + "[INFO] Pasien ini sudah berstatus LUNAS!" + RESET);
+                    } else {
+                        System.out.print("Masukkan nominal pelunasan (Rp " + nf.format(pasienFound.sisaTagihan) + "): ");
+                        try {
+                            int bayar = Integer.parseInt(scanner.nextLine().trim());
+                            if (bayar >= pasienFound.sisaTagihan) {
+                                pasienFound.sisaTagihan = 0;
+                                pasienFound.statusBayar = "LUNAS";
+                                saveData(FILE_PASIEN, dataPasien);
+                                System.out.println("\n" + GREEN + BOLD + "[SUKSES] Update Status Jadi 'LUNAS' Berhasil!" + RESET);
+                            } else {
+                                System.out.println(RED + BOLD + "[ERROR] Nominal kurang dari sisa tagihan!" + RESET);
+                            }
+                        } catch (NumberFormatException e) {
+                            System.out.println(RED + "[ERROR] Input nominal tidak valid!" + RESET);
+                        }
+                    }
+                } else {
+                    System.out.println(RED + BOLD + "[ERROR] ID Pasien tidak ditemukan!" + RESET);
+                }
+
+            } else if (pilihan.equals("3")) {
+                System.out.println("\n" + BOLD + "STATUS RUANG RAWAT" + RESET);
+                for (RuangRawat r : dataRuang) {
+                    System.out.printf("%-5s | %-20s | %-10s | %s\n", r.idRuang, r.namaRuang, r.jenisHewan, (r.status.equals("Tersedia") ? GREEN + r.status + RESET : RED + r.status + RESET));
+                }
+                System.out.println("\n" + BOLD + "STATUS DOKTER HEWAN" + RESET);
+                for (Dokter d : dataDokter) {
+                    System.out.printf("%-5s | %-15s | %-10s | %s\n", d.idDokter, d.nama, d.spesialisasi, (d.status.equals("Aktif") ? GREEN + d.status + RESET : YELLOW + d.status + RESET));
+                }
+
+            } else if (pilihan.equals("4")) {
+                System.out.println("\n" + BOLD + "JADWAL PRAKTIK KLINIK" + RESET);
+                System.out.printf("%-10s | %-15s | %-15s | %-15s | %-20s\n", "Hari", "Jam", "Nama Hewan", "Dokter", "Ruangan");
+                System.out.println("--------------------------------------------------------------------------------------");
+                for (Jadwal j : dataJadwal) {
+                    System.out.printf("%-10s | %-15s | %-15s | %-15s | %-20s\n", j.hari, j.jam, j.namaHewan, j.namaDokter, j.ruangInfo);
+                }
+
+            } else if (pilihan.equals("5")) {
+                break;
+            }
+        }
+    }
+
+    // --------------------------------------------------------------------------
+    // C. ALUR CABANG PASIEN & LOGIKA BENTROK
+    // --------------------------------------------------------------------------
+    private void alurPasien() {
+        cetakHeader("FORMULIR PENDAFTARAN PASIEN BARU", GREEN);
+        System.out.print("Masukkan Nama Pemilik : "); String namaPemilik = scanner.nextLine().trim();
+        System.out.print("Masukkan Nama Hewan   : "); String namaHewan = scanner.nextLine().trim();
+        System.out.print("Masukkan Nomor HP     : "); String noHp = scanner.nextLine().trim();
+
+        if (namaPemilik.isEmpty() || namaHewan.isEmpty() || noHp.isEmpty()) {
+            System.out.println(RED + BOLD + "[ERROR] Data tidak boleh kosong!" + RESET); return;
+        }
+
+        System.out.println("\nPILIH JENIS HEWAN:\n 1 = Anjing\n 2 = Kucing");
+        System.out.print("Pilihan (1-2): ");
+        String jenisHewan = scanner.nextLine().trim().equals("1") ? "ANJING" : "KUCING";
+
+        System.out.println("\nPILIH LAYANAN MEDIS:\n A. Pemeriksaan Umum (Rp 100.000)\n B. Vaksinasi (Rp 250.000)\n C. Grooming Sehat (Rp 150.000)\n D. Operasi Ringan (Rp 500.000)");
+        System.out.print("Pilih Layanan (A-D): ");
+        String pLayanan = scanner.nextLine().trim().toUpperCase();
+
+        String namaLayanan = "Pemeriksaan Umum"; int biayaLayanan = 100000;
+        if (pLayanan.equals("B")) { namaLayanan = "Vaksinasi"; biayaLayanan = 250000; }
+        else if (pLayanan.equals("C")) { namaLayanan = "Grooming Sehat"; biayaLayanan = 150000; }
+        else if (pLayanan.equals("D")) { namaLayanan = "Operasi Ringan"; biayaLayanan = 500000; }
+
+        // --- D. LOGIKA CEK BENTROK RESOURCE ---
+        RuangRawat ruangTerpilih = null;
+        Dokter dokterTerpilih = null;
+        String hariPilihan = "", jamPilihan = "";
+
+        String[] listHari = {"Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"};
+        String[] listJam = {"08:00 - 10:00", "10:00 - 12:00", "13:00 - 15:00", "15:00 - 17:00"};
+
+        while (true) {
+            cetakHeader("PENENTUAN JADWAL & VALIDASI KETERSEDIAAN", YELLOW);
+            System.out.println("Pilih Hari Pemeriksaan:\n 1.Senin 2.Selasa 3.Rabu 4.Kamis 5.Jumat 6.Sabtu 7.Minggu");
+            System.out.print("Pilih Angka Hari (1-7): ");
+            try {
+                int pHari = Integer.parseInt(scanner.nextLine().trim());
+                if (pHari >= 1 && pHari <= 7) hariPilihan = listHari[pHari - 1];
+                else throw new Exception();
+            } catch (Exception e) {
+                System.out.println(RED + BOLD + "[ERROR] Hari Tidak Valid!" + RESET); continue;
+            }
+
+            System.out.println("\nPilih Slot Waktu (" + hariPilihan + "):\n 1. Pagi (08-10) | 2. Siang (10-12) | 3. Sore (13-15) | 4. Petang (15-17)");
+            System.out.print("Pilihan Slot (1-4): ");
+            try {
+                int pJam = Integer.parseInt(scanner.nextLine().trim());
+                if (pJam >= 1 && pJam <= 4) jamPilihan = listJam[pJam - 1];
+                else throw new Exception();
+            } catch (Exception e) {
+                System.out.println(RED + BOLD + "[ERROR] Slot Jam Tidak Valid!" + RESET); continue;
+            }
+
+            // Validasi Ruangan
+            String alasanRuang = "Tidak ada ruang yang sesuai untuk hewan tersebut.";
+            for (RuangRawat r : dataRuang) {
+                if (r.jenisHewan.equals(jenisHewan)) {
+                    if (r.status.equals("Tersedia")) {
+                        boolean isBentrok = false;
+                        for (Jadwal j : dataJadwal) {
+                            if (j.idRuang.equals(r.idRuang) && j.hari.equals(hariPilihan) && j.jam.equals(jamPilihan)) {
+                                isBentrok = true; break;
+                            }
+                        }
+                        if (!isBentrok) { ruangTerpilih = r; break; }
+                        else alasanRuang = "Ruang " + r.namaRuang + " sedang dipakai pasien lain.";
+                    }
+                }
+            }
+
+            // Validasi Dokter
+            String alasanDokter = "Tidak ada dokter spesialis yang tersedia.";
+            for (Dokter d : dataDokter) {
+                if (d.spesialisasi.equals(jenisHewan) || d.spesialisasi.equals("KEDUANYA")) {
+                    if (d.status.equals("Aktif")) {
+                        boolean isBentrok = false;
+                        for (Jadwal j : dataJadwal) {
+                            if (j.idDokter.equals(d.idDokter) && j.hari.equals(hariPilihan) && j.jam.equals(jamPilihan)) {
+                                isBentrok = true; break;
+                            }
+                        }
+                        if (!isBentrok) { dokterTerpilih = d; break; }
+                        else alasanDokter = "Dokter " + d.nama + " sedang menangani pasien lain di jam tersebut.";
+                    }
+                }
+            }
+
+            if (ruangTerpilih != null && dokterTerpilih != null) {
+                System.out.println("\n" + GREEN + BOLD + "[SUKSES] Jadwal Tersedia! Dokter dan Ruangan dikunci." + RESET); break;
+            } else {
+                System.out.println("\n" + RED + BOLD + "❌ BENTROK DETECTED" + RESET);
+                System.out.println("Kendala Ruang  : " + alasanRuang);
+                System.out.println("Kendala Dokter : " + alasanDokter);
+                System.out.println(YELLOW + "Silakan pilih kombinasi Hari/Jam yang lain." + RESET);
+                ruangTerpilih = null; dokterTerpilih = null;
+            }
+        }
+
+        // Pembayaran
+        System.out.println("\nPILIH METODE PEMBAYARAN:\n 1 = Lunas\n 2 = DP / Bayar Sebagian (Belum Lunas)");
+        System.out.print("Pilihan (1-2): ");
+        String pBayar = scanner.nextLine().trim();
+
+        int biayaRegistrasi = 25000;
+        int totalSemua = biayaLayanan + biayaRegistrasi;
+        int nominalDp = 0, sisaTagihan = 0;
+        String statusBayar = "LUNAS";
+
+        if (pBayar.equals("1")) {
+            nominalDp = totalSemua;
+            sisaTagihan = 0;
+        } else {
+            statusBayar = "BELUM LUNAS";
+            System.out.println("\nTotal Tagihan (Layanan + Admin): " + YELLOW + "Rp " + nf.format(totalSemua) + RESET);
+            System.out.print("Masukkan Nominal Uang Muka (DP): Rp ");
+            try {
+                nominalDp = Integer.parseInt(scanner.nextLine().trim());
+            } catch (Exception e) {
+                nominalDp = 50000; // Default DP
+            }
+            sisaTagihan = totalSemua - nominalDp;
+        }
+
+        // Simpan Data
+        int idBaru = dataPasien.size() + 1;
+        Pasien pasienBaru = new Pasien(idBaru, namaPemilik, namaHewan, noHp, jenisHewan, namaLayanan, 
+                                       biayaLayanan, biayaRegistrasi, nominalDp, sisaTagihan, statusBayar);
+        
+        String idJadwalBaru = String.format("JDW%03d", dataJadwal.size() + 1);
+        Jadwal jadwalBaru = new Jadwal(idJadwalBaru, namaPemilik, namaHewan, hariPilihan, jamPilihan, 
+                                       dokterTerpilih.idDokter, dokterTerpilih.nama, ruangTerpilih.idRuang, ruangTerpilih.namaRuang);
+
+        dataPasien.add(pasienBaru);
+        dataJadwal.add(jadwalBaru);
+
+        saveData(FILE_PASIEN, dataPasien);
+        saveData(FILE_JADWAL, dataJadwal);
+
+        // Cetak Struk
+        System.out.println("\n" + GREEN + "============================================================");
+        System.out.println("          🧾 STRUK RESMI PENDAFTARAN KLINIK HEWAN");
+        System.out.println("============================================================" + RESET);
+        System.out.printf("ID Registrasi  : PC-%03d\n", pasienBaru.idPasien);
+        System.out.println("Nama Pemilik   : " + pasienBaru.namaPemilik);
+        System.out.println("Pasien (Hewan) : " + pasienBaru.namaHewan + " (" + pasienBaru.jenisHewan + ")");
+        System.out.println("Layanan        : " + pasienBaru.namaLayanan);
+        System.out.println("------------------------------------------------------------");
+        System.out.println(CYAN + "Jadwal Praktik : " + jadwalBaru.hari + ", Waktu: " + jadwalBaru.jam);
+        System.out.println("Dokter         : " + jadwalBaru.namaDokter);
+        System.out.println("Ruangan        : " + jadwalBaru.ruangInfo + RESET);
+        System.out.println("------------------------------------------------------------");
+        System.out.println("Biaya Layanan  : Rp " + nf.format(pasienBaru.biayaLayanan));
+        System.out.println("Biaya Admin    : Rp " + nf.format(pasienBaru.biayaRegistrasi));
+        System.out.println(BOLD + "TOTAL TAGIHAN  : Rp " + nf.format(pasienBaru.totalTagihan) + RESET);
+        System.out.println("Nominal Bayar  : Rp " + nf.format(pasienBaru.nominalDp));
+        System.out.println(RED + BOLD + "SISA TAGIHAN   : Rp " + nf.format(pasienBaru.sisaTagihan) + RESET);
+        System.out.println(YELLOW + BOLD + "STATUS BAYAR   : " + pasienBaru.statusBayar + RESET);
+        System.out.println("============================================================");
+        System.out.print("\n[Pendaftaran Berhasil Disimpan] Tekan Enter untuk Kembali...");
+        scanner.nextLine();
+    }
+}
